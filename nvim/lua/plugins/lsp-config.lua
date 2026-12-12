@@ -16,7 +16,7 @@ return {
           "lua_ls",
           "gopls",
           "html",
-          "pylsp",
+          "basedpyright",
           "rust_analyzer",
           "terraformls",
           "ts_ls",
@@ -64,7 +64,49 @@ return {
           },
         },
         html = {},
-        pylsp = {},
+        basedpyright = {
+          before_init = function(_, config)
+            local function get_python_path(workspace)
+              if vim.env.VIRTUAL_ENV then
+                local venv_python = vim.fs.joinpath(vim.env.VIRTUAL_ENV, "bin", "python")
+                if vim.fn.executable(venv_python) == 1 then
+                  return venv_python
+                end
+              end
+
+              local search_dir = workspace or vim.fn.getcwd()
+              for _, venv_dir in ipairs({ ".venv", "venv" }) do
+                local local_python = vim.fs.joinpath(search_dir, venv_dir, "bin", "python")
+                if vim.fn.executable(local_python) == 1 then
+                  return local_python
+                end
+              end
+
+              local python3 = vim.fn.exepath("python3")
+              if python3 ~= "" then
+                return python3
+              end
+              return vim.fn.exepath("python")
+            end
+
+            local python_path = get_python_path(config.root_dir)
+            if python_path and python_path ~= "" then
+              config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+                python = { pythonPath = python_path },
+              })
+            end
+          end,
+          settings = {
+            basedpyright = {
+              analysis = {
+                autoSearchPaths = true,
+                autoImportCompletions = true,
+                diagnosticMode = "openFilesOnly",
+                typeCheckingMode = "basic",
+              },
+            },
+          },
+        },
         rust_analyzer = {},
         terraformls = {
           filetypes = { "terraform", "tf" },
@@ -199,6 +241,17 @@ return {
           require("lspconfig")[server].setup(config)
         end
       end
+
+      -- Register newly attached LSP clients with cmp-nvim-lsp immediately,
+      -- even if Insert mode was entered before the server finished starting.
+      vim.api.nvim_create_autocmd("LspAttach", {
+        callback = function()
+          local ok, cmp_lsp = pcall(require, "cmp_nvim_lsp")
+          if ok and cmp_lsp._on_insert_enter then
+            cmp_lsp._on_insert_enter()
+          end
+        end,
+      })
 
       vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "Show Hover Docs" })
       vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "Go to Definition" })
