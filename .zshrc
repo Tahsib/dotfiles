@@ -24,7 +24,7 @@ typeset -U path PATH
 if [[ "$OSTYPE" == "darwin"* ]]; then
   [ -d "/opt/homebrew/bin" ] && export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
 fi
-export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export PATH="$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export TERMINAL="ghostty"
 export EDITOR="nvim"
 

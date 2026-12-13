@@ -65,7 +65,7 @@ return {
         },
         html = {},
         basedpyright = {
-          before_init = function(_, config)
+          on_init = function(client)
             local function get_python_path(workspace)
               if vim.env.VIRTUAL_ENV then
                 local venv_python = vim.fs.joinpath(vim.env.VIRTUAL_ENV, "bin", "python")
@@ -89,11 +89,12 @@ return {
               return vim.fn.exepath("python")
             end
 
-            local python_path = get_python_path(config.root_dir)
+            local python_path = get_python_path(client.root_dir)
             if python_path and python_path ~= "" then
-              config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+              client.settings = vim.tbl_deep_extend("force", client.settings or {}, {
                 python = { pythonPath = python_path },
               })
+              client:notify("workspace/didChangeConfiguration", { settings = client.settings })
             end
           end,
           settings = {
